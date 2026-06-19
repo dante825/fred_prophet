@@ -1,6 +1,8 @@
 fredapi==0.5.1
 pandas==2.2.3
 python-dotenv==1.0.1
-streamlit==1.45.0
 yfinance==1.2.0
-plotly==5.24.1
+
+# FastAPI backend (serves core/ as JSON to the React frontend)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0

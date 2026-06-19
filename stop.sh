@@ -1,20 +1,42 @@
 #!/bin/bash
+# Stops both servers. We kill the recorded PIDs first, then sweep the known
+# ports as a backstop — the Vite dev server can get reparented to launchd
+# (PPID 1) on shutdown, which makes process-tree walking unreliable, so the
+# port sweep is what guarantees a clean stop.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PID_FILE="$SCRIPT_DIR/.streamlit.pid"
 
-if [ ! -f "$PID_FILE" ]; then
-    echo "fred_prophet is not running (no PID file found)"
-    exit 0
-fi
+kill_pid_file() {
+    local name="$1" pid_file="$2"
+    if [ -f "$pid_file" ]; then
+        local pid
+        pid=$(cat "$pid_file")
+        if kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null
+            pkill -P "$pid" 2>/dev/null
+            echo "$name stopped (PID $pid)"
+        else
+            echo "$name not running (stale PID $pid)"
+        fi
+        rm -f "$pid_file"
+    else
+        echo "$name not running (no PID file)"
+    fi
+}
 
-PID=$(cat "$PID_FILE")
+kill_port() {
+    local port="$1"
+    local pids
+    pids=$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null)
+    if [ -n "$pids" ]; then
+        kill $pids 2>/dev/null
+        echo "  freed port $port (PID $pids)"
+    fi
+}
 
-if kill -0 "$PID" 2>/dev/null; then
-    kill "$PID"
-    rm "$PID_FILE"
-    echo "fred_prophet stopped (PID $PID)"
-else
-    echo "fred_prophet was not running (stale PID $PID)"
-    rm "$PID_FILE"
-fi
+kill_pid_file "API" "$SCRIPT_DIR/.api.pid"
+kill_pid_file "Web" "$SCRIPT_DIR/.web.pid"
+
+# Backstop: ensure the ports are actually free.
+kill_port 8000
+kill_port 5173

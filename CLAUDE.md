@@ -2,25 +2,32 @@
 
 ## Tech Stack Decision
 
-**Current**: Streamlit (chosen to iterate quickly on data pipeline and indicator logic)
-**Future**: FastAPI (backend) + React (frontend) — migrate when UI requirements outgrow Streamlit
+**Current**: FastAPI (backend) + React/Vite (frontend).
+Migrated off Streamlit once the UI outgrew it — the `core/` layer carried over unchanged, exactly as the original plan intended.
+**History**: the project started on Streamlit to iterate quickly on the data pipeline and indicator logic; that UI has been retired.
 
 ## Architecture Rule: Keep `core/` Sacred
 
-Business logic must live in `core/` as plain Python with **zero Streamlit imports**.
-The `ui/` layer calls `core/` — never the other way around.
+Business logic must live in `core/` as plain Python with **zero web/framework imports**
+(no FastAPI, no Streamlit). The `api/` layer calls `core/` — never the other way around.
 
 ```
 fred_prophet/
-├── core/
-│   ├── fred.py          # FRED API client and data fetching
-│   ├── indicators.py    # SMA, EMA, MACD, RSI, Bollinger Bands
-│   └── buffett.py       # Buffett Indicator vs S&P 500 logic
-└── ui/
-    └── app.py           # Streamlit UI — calls core/, no business logic here
+├── core/                 # Pure Python business logic — no web imports
+│   ├── fred.py           # FRED API client and data fetching
+│   ├── indicators.py     # SMA, EMA, MACD, RSI, Bollinger Bands
+│   └── buffett.py        # Buffett Indicator vs S&P 500 logic
+├── api/                  # FastAPI — thin handlers that call core/ and serialize
+│   ├── main.py           # App, CORS, router registration
+│   ├── serializers.py    # DataFrame -> JSON (the pandas/HTTP boundary)
+│   └── routers/          # buffett.py, stocks.py
+└── frontend/             # React + Vite — calls the API, no business logic here
+    └── src/
 ```
 
-**Why this matters**: when we migrate to FastAPI + React, `core/` becomes the FastAPI route handlers with zero changes. Only `ui/` gets replaced.
+**Why this matters**: keeping `core/` framework-free is what made the Streamlit→FastAPI
+migration cheap — the route handlers in `api/routers/` call the same `core/` functions the
+Streamlit UI used to call, with zero changes to `core/`. Keep it that way.
 
 ## Project Goals (for context)
 

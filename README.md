@@ -29,40 +29,56 @@ Computed in `core/indicators.py` on any stock ticker via yfinance:
 - Historical forward return table: average S&P 500 returns 1Y/2Y/3Y/5Y after each zone
 
 ### 4. Interactive UI ✅
-Streamlit dashboard in `ui/app.py` with two tabs:
+React + Vite single-page app in `frontend/`, talking to the FastAPI backend, with two tabs:
 - **Buffett Indicator tab**: date range picker, summary metrics, interactive chart with zone shading, forward returns table
 - **Technical Indicators tab**: any ticker, toggleable SMA/EMA/Bollinger Bands overlays, 3-panel chart (price → MACD → RSI) with shared x-axis zoom
+
+### 5. HTTP API ✅
+FastAPI backend in `api/` exposes `core/` as JSON. Auto-generated docs at `http://localhost:8000/docs`.
+- `GET /api/buffett?start=&end=` — current reading, time series, zones, forward-return summary
+- `GET /api/stocks/{ticker}?start=&end=` — metrics + indicator time series
 
 ## Roadmap
 
 - [x] Set up FRED API client and data pipeline
 - [x] Implement technical indicator calculations
 - [x] Build Buffett Indicator vs S&P 500 comparison view
-- [x] Design and build interactive Streamlit UI
+- [x] Design and build interactive UI (originally Streamlit)
+- [x] Migrate UI to FastAPI + React
 - [ ] Add disk cache layer (Parquet) to avoid re-fetching on every restart
 - [ ] Add multi-stock comparison support
 - [ ] Add timeline scrubbing / historical playback
-- [ ] Migrate UI to FastAPI + React when Streamlit hits its limits
 
 ## Architecture
 
 ```
 fred_prophet/
-├── core/                  # Pure Python — no Streamlit imports
+├── core/                  # Pure Python — no web/framework imports
 │   ├── fred.py            # FRED API client and macro series
 │   ├── indicators.py      # SMA, EMA, MACD, RSI, Bollinger Bands + yfinance fetch
 │   └── buffett.py         # Buffett Indicator vs S&P 500 analysis
-└── ui/
-    └── app.py             # Streamlit UI — calls core/ only
+├── api/                   # FastAPI — thin handlers calling core/, returning JSON
+│   ├── main.py            # App, CORS, routers
+│   ├── serializers.py     # DataFrame -> JSON boundary
+│   └── routers/           # buffett.py, stocks.py
+└── frontend/              # React + Vite SPA — calls the API only
+    └── src/
 ```
 
-`core/` is kept Streamlit-free intentionally — when the UI migrates to FastAPI + React, only `ui/` needs replacing.
+`core/` is kept framework-free intentionally — the FastAPI handlers call the same `core/`
+functions the old Streamlit UI did, so migrating the UI required zero changes to `core/`.
 
 ## Running
 
 ```bash
-./start.sh    # start the app — opens at http://localhost:8501
-./stop.sh     # stop the app
+./start.sh    # start API (http://localhost:8000) + web UI (http://localhost:5173)
+./stop.sh     # stop both
+```
+
+First-time setup:
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # backend deps
+cd frontend && npm install                                          # frontend deps
 ```
 
 Requires a `.env` file with your [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html):

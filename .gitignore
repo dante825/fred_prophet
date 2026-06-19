@@ -11,6 +11,14 @@ venv/
 # OS
 .DS_Store
 
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.npm-cache/
+
 # Runtime
-.streamlit.pid
-.streamlit/app.log
+.api.pid
+.web.pid
+.api.log
+.vite.log
+logs/
