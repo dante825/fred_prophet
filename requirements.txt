@@ -1,5 +1,6 @@
 fredapi==0.5.1
 pandas==2.2.3
+pyarrow==21.0.0        # parquet engine for the on-disk data cache (core/cache.py)
 python-dotenv==1.0.1
 yfinance==1.2.0
 

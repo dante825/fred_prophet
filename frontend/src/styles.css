@@ -21,8 +21,18 @@ body {
   padding: 24px 20px 60px;
 }
 
+.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .title { font-size: 28px; font-weight: 700; margin: 0; }
 .caption { color: var(--muted); margin: 4px 0 20px; }
+
+.refresh { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+.refresh-btn {
+  padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); color: var(--text); font-size: 14px; cursor: pointer;
+}
+.refresh-btn:hover:not(:disabled) { border-color: #e63946; color: #e63946; }
+.refresh-btn:disabled { opacity: 0.6; cursor: default; }
+.refresh-error { color: #b71c1c; font-size: 13px; }
 
 .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 .tab {

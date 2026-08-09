@@ -1,10 +1,11 @@
 import os
-from functools import lru_cache
 from typing import Optional
 
 import pandas as pd
 from dotenv import load_dotenv
 from fredapi import Fred
+
+from core.cache import cached_series
 
 load_dotenv()
 
@@ -27,11 +28,18 @@ def _client() -> Fred:
     return Fred(api_key=api_key)
 
 
-@lru_cache(maxsize=32)
 def fetch_series(series_id: str, start: str = "2000-01-01", end: Optional[str] = None) -> pd.Series:
-    """Fetch a single FRED series as a pandas Series indexed by date."""
-    client = _client()
-    return client.get_series(series_id, observation_start=start, observation_end=end)
+    """Fetch a single FRED series as a pandas Series indexed by date.
+
+    Results are cached on disk (parquet + TTL) so repeat requests skip the FRED
+    API and survive server restarts. See core.cache.
+    """
+    key = f"{series_id}|{start}|{end}"
+    return cached_series(
+        "fred",
+        key,
+        lambda: _client().get_series(series_id, observation_start=start, observation_end=end),
+    )
 
 
 def fetch_buffett_indicator(start: str = "2000-01-01", end: Optional[str] = None) -> pd.DataFrame:

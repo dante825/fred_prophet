@@ -5,7 +5,7 @@ import Metric from "./Metric.jsx";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function TechTab() {
+export default function TechTab({ refreshKey }) {
   const [ticker, setTicker] = useState("AAPL");
   const [start, setStart] = useState("2020-01-01");
   const [end, setEnd] = useState(today());
@@ -32,7 +32,7 @@ export default function TechTab() {
     return () => {
       cancelled = true;
     };
-  }, [ticker, start, end]);
+  }, [ticker, start, end, refreshKey]);
 
   return (
     <div>

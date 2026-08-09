@@ -12,7 +12,7 @@ const ZONE_FILL = {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function BuffettTab() {
+export default function BuffettTab({ refreshKey }) {
   const [start, setStart] = useState("2000-01-01");
   const [end, setEnd] = useState(today());
   const [data, setData] = useState(null);
@@ -30,7 +30,7 @@ export default function BuffettTab() {
     return () => {
       cancelled = true;
     };
-  }, [start, end]);
+  }, [start, end, refreshKey]);
 
   return (
     <div>

@@ -3,6 +3,19 @@ from typing import List, Optional
 import pandas as pd
 import yfinance as yf
 
+from core.cache import cached_frame
+
+
+def _download_stock(ticker: str, start: str, end: Optional[str]) -> pd.DataFrame:
+    df = yf.download(ticker, start=start, end=end, auto_adjust=True, progress=False)
+
+    # yfinance 1.x returns a MultiIndex (price_type, ticker) — flatten to just price_type
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+
+    df.index = pd.to_datetime(df.index)
+    return df
+
 
 def fetch_stock(
     ticker: str,
@@ -13,15 +26,12 @@ def fetch_stock(
     Fetch OHLCV data for a ticker via yfinance.
     auto_adjust=True applies split and dividend adjustments so historical
     prices are comparable across the full date range.
+
+    Results are cached on disk (parquet + TTL) so repeat requests skip the
+    Yahoo download and survive server restarts. See core.cache.
     """
-    df = yf.download(ticker, start=start, end=end, auto_adjust=True, progress=False)
-
-    # yfinance 1.x returns a MultiIndex (price_type, ticker) — flatten to just price_type
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = df.columns.get_level_values(0)
-
-    df.index = pd.to_datetime(df.index)
-    return df
+    key = f"{ticker}|{start}|{end}"
+    return cached_frame("stock", key, lambda: _download_stock(ticker, start, end))
 
 
 def sma(series: pd.Series, window: int) -> pd.Series:

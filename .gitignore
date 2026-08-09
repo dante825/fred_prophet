@@ -16,6 +16,9 @@ node_modules/
 frontend/dist/
 frontend/.npm-cache/
 
+# Data cache (parquet files written by core/cache.py)
+data/
+
 # Runtime
 .api.pid
 .web.pid
